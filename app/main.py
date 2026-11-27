@@ -1,6 +1,8 @@
+
 from pathlib import Path
 
-from app.retrieval import load_documents, retrieve
+from app.document_loader import load_documents
+from app.retrieval import retrieve
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -11,8 +13,8 @@ def main():
 
     documents = load_documents(DATA_DIR)
 
-    print("Enterprise Knowledge AI - Day 1")
-    print(f"Loaded {len(documents)} documents.")
+    print("Enterprise Knowledge AI - Day 2")
+    print(f"Loaded {len(documents)} document records.")
 
     if not documents:
         print("No documents available.")
@@ -20,7 +22,9 @@ def main():
 
     while True:
 
-        query = input("\nAsk a question (or type exit): ")
+        query = input(
+            "\nAsk a question (or type exit): "
+        )
 
         if query.strip().lower() == "exit":
             print("Goodbye!")
@@ -30,7 +34,11 @@ def main():
             print("Please enter a question.")
             continue
 
-        results = retrieve(query, documents, top_k=2)
+        results = retrieve(
+            query,
+            documents,
+            top_k=2
+        )
 
         if not results:
             print("No matching information found.")
@@ -38,12 +46,28 @@ def main():
 
         print("\nRetrieved evidence:")
 
-        for index, result in enumerate(results, start=1):
+        for index, result in enumerate(
+            results,
+            start=1
+        ):
 
             print(f"\nResult {index}")
             print(f"Source: {result['source']}")
-            print(f"Score: {result['score']:.2f}")
-            print(f"Content:\n{result['text']}")
+
+            if result["page"] is not None:
+                print(f"Page: {result['page']}")
+
+            print(
+                f"File type: {result['file_type']}"
+            )
+
+            print(
+                f"Score: {result['score']:.2f}"
+            )
+
+            print(
+                f"Content:\n{result['text']}"
+            )
 
 
 if __name__ == "__main__":

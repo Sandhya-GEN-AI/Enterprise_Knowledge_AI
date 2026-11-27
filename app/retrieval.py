@@ -1,5 +1,7 @@
+
 import re
-from pathlib import Path
+
+from app.document_loader import load_documents
 
 
 STOP_WORDS = {
@@ -13,27 +15,12 @@ STOP_WORDS = {
 def tokenize(text: str) -> set[str]:
     """Convert text into unique searchable words."""
 
-    words = re.findall(r"[a-z0-9]+", text.lower())
+    words = re.findall(
+        r"[a-z0-9]+",
+        text.lower()
+    )
 
     return set(words) - STOP_WORDS
-
-
-def load_documents(folder: Path) -> list[dict]:
-    """Load text documents and source metadata."""
-
-    documents = []
-
-    for file_path in sorted(folder.glob("*.txt")):
-
-        text = file_path.read_text(encoding="utf-8")
-
-        if text.strip():
-            documents.append({
-                "source": file_path.name,
-                "text": text
-            })
-
-    return documents
 
 
 def retrieve(
@@ -52,16 +39,22 @@ def retrieve(
 
     for document in documents:
 
-        document_tokens = tokenize(document["text"])
+        document_tokens = tokenize(
+            document["text"]
+        )
 
-        common_words = query_tokens & document_tokens
+        common_words = (
+            query_tokens & document_tokens
+        )
 
-        score = len(common_words) / len(query_tokens)
+        score = (
+            len(common_words) / len(query_tokens)
+        )
 
         if score > 0:
+
             results.append({
-                "source": document["source"],
-                "text": document["text"],
+                **document,
                 "score": score
             })
 

@@ -27,7 +27,7 @@ class TestRetrieval(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_document_loading(self):
-        self.assertEqual(len(self.documents), 3)
+        self.assertEqual(len(self.documents), 6)
 
     def test_leave_retrieval(self):
         results = retrieve(
