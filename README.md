@@ -1,5 +1,3 @@
-# Enterprise_Knowledge_AI
-
 # Enterprise Knowledge AI
 
 An enterprise document question-answering system
@@ -106,7 +104,7 @@ created for educational and demonstration purposes.
 
 - Keyword-based retrieval only
 - No semantic understanding
-- No LLM-based answer generations
+- No LLM-based answer generation
 - Limited sample dataset
 - Not production-ready
 
