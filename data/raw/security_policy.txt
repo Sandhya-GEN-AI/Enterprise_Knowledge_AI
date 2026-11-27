@@ -1,0 +1,7 @@
+Employees must enable multi-factor authentication
+for all corporate accounts.
+
+Passwords must contain at least 12 characters.
+
+Confidential company data must not be shared
+with unauthorized individuals.

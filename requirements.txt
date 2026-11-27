@@ -1,0 +1,4 @@
+# Day 1 - Baseline retrieval implementation
+# Python 3.12
+# No external Python dependencies required.
+# Uses Python standard library.
