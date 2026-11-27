@@ -4,16 +4,20 @@ from pathlib import Path
 
 import pymupdf
 
+from app.preprocessing import clean_text
+
 
 logger = logging.getLogger(__name__)
 
 
 def load_text_file(file_path: Path) -> list[dict]:
-    """Load a plain text document."""
+    """Load and preprocess a plain text document."""
 
-    text = file_path.read_text(
+    raw_text = file_path.read_text(
         encoding="utf-8"
-    ).strip()
+    )
+
+    text = clean_text(raw_text)
 
     if not text:
         return []
@@ -27,7 +31,7 @@ def load_text_file(file_path: Path) -> list[dict]:
 
 
 def load_pdf_file(file_path: Path) -> list[dict]:
-    """Extract text and metadata from each PDF page."""
+    """Extract and preprocess text from each PDF page."""
 
     documents = []
 
@@ -44,10 +48,12 @@ def load_pdf_file(file_path: Path) -> list[dict]:
             start=1
         ):
 
-            text = page.get_text(
+            raw_text = page.get_text(
                 "text",
                 sort=True
-            ).strip()
+            )
+
+            text = clean_text(raw_text)
 
             if not text:
                 continue
@@ -63,15 +69,17 @@ def load_pdf_file(file_path: Path) -> list[dict]:
 
 
 def load_documents(folder: Path) -> list[dict]:
-    """Load supported documents from a directory."""
+    """Load and preprocess supported documents."""
 
     documents = []
 
     if not folder.is_dir():
+
         logger.warning(
             "Directory not found: %s",
             folder
         )
+
         return []
 
     for file_path in sorted(folder.iterdir()):

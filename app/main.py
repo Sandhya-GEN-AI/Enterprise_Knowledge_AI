@@ -13,7 +13,7 @@ def main():
 
     documents = load_documents(DATA_DIR)
 
-    print("Enterprise Knowledge AI - Day 2")
+    print("Enterprise Knowledge AI - Day 3")
     print(f"Loaded {len(documents)} document records.")
 
     if not documents:

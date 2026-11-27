@@ -11,32 +11,60 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 
 ## Current Project Status
 
-**Day 2 Completed: Multi-format document ingestion and page-aware keyword retrieval.**
+**Day 3 Completed: Multi-format document ingestion, text preprocessing and page-aware keyword retrieval.**
 
 ## Implemented Features
+
+### Document Ingestion
 
 - TXT document ingestion
 - PDF document ingestion
 - Page-wise text extraction
-- Source metadata extraction
+- Source filename preservation
 - PDF page number preservation
 - File type identification
+- Empty document and page handling
+- Invalid document handling
+- Unsupported file handling
+- Warning logging
+
+### Text Preprocessing
+
+- Unicode NFC normalization
+- Whitespace normalization
+- Tab normalization
+- Line ending normalization
+- Unwanted control character removal
+- Leading byte order mark removal
+- Paragraph boundary preservation
+- Currency and numerical information preservation
+- Multilingual text preservation
+- Input type validation
+- Automatic preprocessing during document ingestion
+
+### Information Retrieval
+
 - Text tokenization
 - Stop-word removal
 - Keyword-overlap retrieval
 - Relevance scoring
 - Top-K document ranking
+- Metadata preservation
+- Empty and unmatched query handling
 - Command-line interface
-- Empty document and page handling
-- Invalid document handling
-- Unsupported file handling
-- Warning logging
-- Automated testing
+
+### Software Engineering
+
+- Modular application architecture
+- Automated unit testing
+- Integration testing
+- Regression testing
+- Dependency version management
+- Technical documentation
 
 ## Planned Features
 
 - DOCX document ingestion
-- Advanced text preprocessing
 - Document chunking
 - Semantic embeddings
 - Qdrant vector database
@@ -58,7 +86,10 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 | Python 3.12 | Core application development |
 | PyMuPDF | PDF creation and text extraction |
 | pathlib | File and directory management |
+| re | Regular expressions and text processing |
+| unicodedata | Unicode normalization |
 | logging | Application warning logging |
+| tempfile | Temporary testing resources |
 | unittest | Automated testing |
 | Conda | Environment management |
 | Git and GitHub | Version control |
@@ -70,6 +101,7 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
     |   |-- __init__.py
     |   |-- document_loader.py
     |   |-- main.py
+    |   |-- preprocessing.py
     |   |-- retrieval.py
     |-- data/
     |   |-- raw/
@@ -85,6 +117,7 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
     |-- tests/
     |   |-- __init__.py
     |   |-- test_document_loader.py
+    |   |-- test_preprocessing.py
     |   |-- test_retrieval.py
     |-- .gitignore
     |-- LICENSE
@@ -111,6 +144,35 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 
     python -m scripts.create_sample_pdf
 
+## Text Preprocessing Pipeline
+
+The preprocessing module applies the following operations:
+
+1. Remove unwanted control characters.
+2. Apply Unicode NFC normalization.
+3. Normalize whitespace and line endings.
+4. Return cleaned text.
+
+Preprocessing is automatically applied to extracted TXT and PDF content during document ingestion.
+
+The original source documents remain unchanged.
+
+### Preprocessing Example
+
+Input:
+
+    Employee\x00    benefits\tpolicy.
+
+    Training    reimbursement: INR 15000.
+
+Output:
+
+    Employee benefits policy.
+
+    Training reimbursement: INR 15000.
+
+Meaningful punctuation, numbers and paragraph boundaries are preserved by the implemented cleaning rules.
+
 ## Run the Application
 
     python -m app.main
@@ -132,11 +194,21 @@ Expected top result:
     for approved professional training.
     Training reimbursement requires manager approval.
 
-The current application retrieves supporting evidence using keyword matching. LLM-based answer generation will be implemented in later development stages.
+The current application retrieves supporting evidence using keyword matching.
+
+The relevance score represents keyword overlap and is not a calibrated confidence probability.
+
+LLM-based answer generation will be implemented in later development stages.
 
 ## Run Automated Tests
 
+### Run Complete Test Suite
+
     python -m unittest discover -s tests -v
+
+### Run Preprocessing Tests
+
+    python -m unittest tests.test_preprocessing -v
 
 ## Testing Results
 
@@ -144,8 +216,18 @@ The current application retrieves supporting evidence using keyword matching. LL
 |-------------------|------------:|-------:|-------:|
 | Day 1 | 8 | 8 | 0 |
 | Day 2 | 17 | 17 | 0 |
+| Day 3 | 32 | 32 | 0 |
 
-The tests were executed successfully in the local development environment.
+### Current Test Distribution
+
+| Test Module | Tests |
+|-------------|------:|
+| test_retrieval.py | 8 |
+| test_document_loader.py | 9 |
+| test_preprocessing.py | 15 |
+| Total | 32 |
+
+The test suite covers document ingestion, text preprocessing, metadata preservation, retrieval and integration behaviour.
 
 ## Dataset
 
@@ -169,7 +251,7 @@ See [System Architecture](docs/architecture.md) for the implemented and planned 
 
 - [x] Day 1 - Baseline document retrieval
 - [x] Day 2 - PDF ingestion and page-level metadata
-- [ ] Day 3 - Text preprocessing
+- [x] Day 3 - Text preprocessing
 - [ ] Day 4 - Document chunking
 - [ ] Day 5 - Semantic embeddings
 - [ ] Day 6 - Vector database integration
@@ -186,10 +268,13 @@ See [System Architecture](docs/architecture.md) for the implemented and planned 
 ## Current Limitations
 
 - Keyword-based retrieval only
+- English-oriented keyword tokenization
 - No semantic retrieval
 - No dedicated chunking strategy
 - No OCR for scanned PDF documents
 - No advanced table extraction
+- No repeated header and footer detection
+- Whitespace normalization may affect meaningful indentation
 - No LLM-based answer generation
 - Limited sample dataset
 - Not production-ready
