@@ -7,11 +7,11 @@ An enterprise document question-answering system being developed using Retrieval
 
 Employees often spend considerable time searching through company policies, technical manuals and internal knowledge documents.
 
-This project aims to simplify enterprise knowledge discovery through evidence-grounded question answering.
+This project aims to simplify enterprise knowledge discovery through evidence-grounded question answering with traceable source references.
 
 ## Current Project Status
 
-**Day 3 Completed: Multi-format document ingestion, text preprocessing and page-aware keyword retrieval.**
+**Day 4 Completed: Document ingestion, text preprocessing, configurable document chunking and chunk-based keyword retrieval.**
 
 ## Implemented Features
 
@@ -42,16 +42,34 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 - Input type validation
 - Automatic preprocessing during document ingestion
 
+### Document Chunking
+
+- Fixed-size word chunking
+- Overlapping word chunking
+- Paragraph-aware chunking
+- Configurable chunk size
+- Configurable chunk overlap
+- Oversized paragraph handling
+- Deterministic UUID5 chunk identifiers
+- Chunk index generation
+- Chunk word count calculation
+- Source metadata preservation
+- Chunking strategy identification
+- Empty input handling
+- Invalid configuration validation
+- Original document record preservation
+
 ### Information Retrieval
 
 - Text tokenization
 - Stop-word removal
 - Keyword-overlap retrieval
+- Chunk-based retrieval
 - Relevance scoring
-- Top-K document ranking
-- Metadata preservation
+- Top-K ranking
+- Chunk metadata preservation
 - Empty and unmatched query handling
-- Command-line interface
+- Interactive command-line interface
 
 ### Software Engineering
 
@@ -65,9 +83,9 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 ## Planned Features
 
 - DOCX document ingestion
-- Document chunking
 - Semantic embeddings
 - Qdrant vector database
+- Semantic retrieval
 - BM25 retrieval
 - Hybrid search
 - Reranking
@@ -88,6 +106,8 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 | pathlib | File and directory management |
 | re | Regular expressions and text processing |
 | unicodedata | Unicode normalization |
+| uuid | Deterministic chunk identifiers |
+| json | Structured identifier serialization |
 | logging | Application warning logging |
 | tempfile | Temporary testing resources |
 | unittest | Automated testing |
@@ -99,6 +119,7 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
     Enterprise_Knowledge_AI/
     |-- app/
     |   |-- __init__.py
+    |   |-- chunking.py
     |   |-- document_loader.py
     |   |-- main.py
     |   |-- preprocessing.py
@@ -116,6 +137,7 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
     |   |-- create_sample_pdf.py
     |-- tests/
     |   |-- __init__.py
+    |   |-- test_chunking.py
     |   |-- test_document_loader.py
     |   |-- test_preprocessing.py
     |   |-- test_retrieval.py
@@ -146,67 +168,116 @@ This project aims to simplify enterprise knowledge discovery through evidence-gr
 
 ## Text Preprocessing Pipeline
 
-The preprocessing module applies the following operations:
-
 1. Remove unwanted control characters.
 2. Apply Unicode NFC normalization.
 3. Normalize whitespace and line endings.
 4. Return cleaned text.
 
-Preprocessing is automatically applied to extracted TXT and PDF content during document ingestion.
+Preprocessing is automatically applied to TXT and PDF content during document ingestion.
 
-The original source documents remain unchanged.
+Original source files remain unchanged.
 
-### Preprocessing Example
+## Document Chunking Strategies
+
+| Strategy | Description |
+|----------|-------------|
+| Fixed | Splits text into chunks using a maximum word count |
+| Overlap | Preserves shared words between consecutive chunks |
+| Paragraph | Groups complete paragraphs when possible and splits oversized paragraphs using overlap |
+
+### Current Application Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| CHUNK_SIZE | 20 words |
+| CHUNK_OVERLAP | 5 words |
+| CHUNKING_STRATEGY | paragraph |
+| TOP_K | 2 |
+
+These development settings are intended for the small demonstration dataset and are not production-optimized.
+
+For paragraph-aware chunking, overlap is applied when splitting oversized paragraphs.
+
+### Overlapping Chunking Example
 
 Input:
 
-    Employee\x00    benefits\tpolicy.
+    one two three four five six seven eight
 
-    Training    reimbursement: INR 15000.
+Chunk size: 4 words
+
+Overlap: 2 words
 
 Output:
 
-    Employee benefits policy.
+    Chunk 1: one two three four
+    Chunk 2: three four five six
+    Chunk 3: five six seven eight
 
-    Training reimbursement: INR 15000.
+### Chunk Metadata
 
-Meaningful punctuation, numbers and paragraph boundaries are preserved by the implemented cleaning rules.
+Each generated chunk contains:
+
+| Field | Description |
+|-------|-------------|
+| source | Original document filename |
+| text | Individual chunk content |
+| page | Original PDF page number or None for TXT |
+| file_type | Document format |
+| chunk_id | Deterministic UUID5 identifier |
+| chunk_index | Zero-based chunk position within the document record |
+| word_count | Number of whitespace-separated words |
+| chunking_strategy | Strategy used to generate the chunk |
+
+Chunk IDs are generated from the source filename, page number, chunk index and chunk text.
+
+Identical identifying inputs generate identical IDs.
 
 ## Run the Application
 
     python -m app.main
 
+The application loads document records, generates chunks and accepts interactive queries.
+
 ## Example Query
 
     professional training
 
-Expected top result:
+Expected source:
 
-    Source: employee_handbook.pdf
-    Page: 2
-    File type: pdf
-    Score: 1.00
+    employee_handbook.pdf
 
-    Content:
-    Professional Training
-    Employees can claim up to INR 15000 per year
-    for approved professional training.
-    Training reimbursement requires manager approval.
+Expected page:
 
-The current application retrieves supporting evidence using keyword matching.
+    2
 
-The relevance score represents keyword overlap and is not a calibrated confidence probability.
+Retrieved results include:
 
-LLM-based answer generation will be implemented in later development stages.
+- Source filename
+- PDF page number when available
+- File type
+- Chunk ID
+- Chunk index
+- Word count
+- Chunking strategy
+- Relevance score
+- Retrieved text
+
+The current retrieval score measures keyword overlap. It is not a calibrated confidence probability.
+
+The application retrieves supporting evidence but does not yet generate answers using an LLM.
 
 ## Run Automated Tests
 
-### Run Complete Test Suite
+### Complete Test Suite
 
     python -m unittest discover -s tests -v
 
-### Run Preprocessing Tests
+### Chunking Tests
+
+    python -m unittest tests.test_chunking -v
+
+### Preprocessing Tests
 
     python -m unittest tests.test_preprocessing -v
 
@@ -217,6 +288,7 @@ LLM-based answer generation will be implemented in later development stages.
 | Day 1 | 8 | 8 | 0 |
 | Day 2 | 17 | 17 | 0 |
 | Day 3 | 32 | 32 | 0 |
+| Day 4 | 57 | 57 | 0 |
 
 ### Current Test Distribution
 
@@ -225,21 +297,28 @@ LLM-based answer generation will be implemented in later development stages.
 | test_retrieval.py | 8 |
 | test_document_loader.py | 9 |
 | test_preprocessing.py | 15 |
-| Total | 32 |
+| test_chunking.py | 25 |
+| Total | 57 |
 
-The test suite covers document ingestion, text preprocessing, metadata preservation, retrieval and integration behaviour.
+The tests cover document ingestion, preprocessing, chunking algorithms, deterministic identifiers, metadata preservation, input validation and retrieval integration.
+
+Passing software tests does not establish retrieval or LLM answer accuracy.
 
 ## Dataset
 
 The project uses fictional company policies created for educational and demonstration purposes.
 
-| Document | Type | Searchable Records |
-|----------|------|-------------------:|
+| Document | Type | Document Records |
+|----------|------|-----------------:|
 | leave_policy.txt | TXT | 1 |
 | remote_work_policy.txt | TXT | 1 |
 | security_policy.txt | TXT | 1 |
 | employee_handbook.pdf | PDF | 3 |
 | Total | | 6 |
+
+Document records are converted into searchable chunks.
+
+The number of chunks depends on document content and chunking configuration.
 
 No confidential company documents are required.
 
@@ -252,7 +331,7 @@ See [System Architecture](docs/architecture.md) for the implemented and planned 
 - [x] Day 1 - Baseline document retrieval
 - [x] Day 2 - PDF ingestion and page-level metadata
 - [x] Day 3 - Text preprocessing
-- [ ] Day 4 - Document chunking
+- [x] Day 4 - Document chunking
 - [ ] Day 5 - Semantic embeddings
 - [ ] Day 6 - Vector database integration
 - [ ] Day 7 - Semantic retrieval
@@ -270,7 +349,13 @@ See [System Architecture](docs/architecture.md) for the implemented and planned 
 - Keyword-based retrieval only
 - English-oriented keyword tokenization
 - No semantic retrieval
-- No dedicated chunking strategy
+- Word-based rather than model-token-based chunking
+- No cross-page chunking
+- No semantic chunking
+- Chunk size and overlap are not experimentally optimized
+- Overlapping chunks may contain redundant information
+- Chunk identifiers assume unique source filenames within the collection
+- Updated documents require future stale-chunk cleanup
 - No OCR for scanned PDF documents
 - No advanced table extraction
 - No repeated header and footer detection

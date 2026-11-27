@@ -33,7 +33,7 @@ flowchart TD
 - Command-line interface
 - Automated testing
 
-### Day 1 Testing Results
+### Testing Results
 
 - Total tests: 8
 - Passed: 8
@@ -47,18 +47,14 @@ flowchart TD
     B -->|TXT| C[Text File Loader]
     B -->|PDF| D[PyMuPDF Loader]
     B -->|Other| E[Skip Unsupported File]
-
     C --> F[Unified Document Records]
     D --> G[Page-wise Text Extraction]
     G --> H[Skip Empty Pages]
     H --> F
-
     F --> I[Document Tokenization]
     J[User Query] --> K[Query Tokenization]
-
     I --> L[Keyword Matching]
     K --> L
-
     L --> M[Relevance Scoring]
     M --> N[Top-K Ranking]
     N --> O[Retrieved Evidence with Metadata]
@@ -75,7 +71,7 @@ flowchart TD
 - Warning logging
 - Page-aware keyword retrieval
 
-### Day 2 Testing Results
+### Testing Results
 
 - Total tests: 17
 - Passed: 17
@@ -87,25 +83,19 @@ flowchart TD
 flowchart TD
     A[Raw TXT and PDF Documents] --> B[Document Loader]
     B --> C[Raw Text Extraction]
-
-    C --> D[Text Preprocessing]
-    D --> E[Remove Unwanted Characters]
-    E --> F[Unicode NFC Normalization]
-    F --> G[Whitespace Normalization]
-
-    G --> H{Text Empty}
-    H -->|Yes| I[Skip Empty Record]
-    H -->|No| J[Cleaned Document Records]
-
-    J --> K[Document Tokenization]
-    L[User Query] --> M[Query Tokenization]
-
-    K --> N[Keyword Matching]
-    M --> N
-
-    N --> O[Relevance Scoring]
-    O --> P[Top-K Ranking]
-    P --> Q[Retrieved Evidence and Metadata]
+    C --> D[Remove Unwanted Characters]
+    D --> E[Unicode NFC Normalization]
+    E --> F[Whitespace Normalization]
+    F --> G{Text Empty}
+    G -->|Yes| H[Skip Empty Record]
+    G -->|No| I[Cleaned Document Records]
+    I --> J[Document Tokenization]
+    K[User Query] --> L[Query Tokenization]
+    J --> M[Keyword Matching]
+    L --> M
+    M --> N[Relevance Scoring]
+    N --> O[Top-K Ranking]
+    O --> P[Retrieved Evidence]
 ```
 
 ### Implemented Components
@@ -120,11 +110,62 @@ flowchart TD
 - Input validation
 - Combined text cleaning pipeline
 - Automatic document loader integration
-- Automated preprocessing tests
 
-## 5. Current System Components
+### Testing Results
 
-### 5.1 Document Loader
+- Total tests: 32
+- Passed: 32
+- Failed: 0
+
+## 5. Day 4 - Document Chunking Architecture
+
+```mermaid
+flowchart TD
+    A[Preprocessed Document Records] --> B[Chunk Configuration]
+    B --> C{Chunking Strategy}
+
+    C -->|Fixed| D[Fixed Word Chunking]
+    C -->|Overlap| E[Overlapping Word Chunking]
+    C -->|Paragraph| F[Paragraph-aware Chunking]
+
+    F --> G{Oversized Paragraph}
+    G -->|Yes| E
+    G -->|No| H[Group Paragraphs]
+
+    D --> I[Generated Text Chunks]
+    E --> I
+    H --> I
+
+    I --> J[Generate UUID5 Chunk IDs]
+    J --> K[Preserve Source Metadata]
+    K --> L[Searchable Chunk Records]
+
+    L --> M[Chunk Tokenization]
+    N[User Query] --> O[Query Tokenization]
+
+    M --> P[Keyword Matching]
+    O --> P
+
+    P --> Q[Relevance Scoring]
+    Q --> R[Top-K Ranking]
+    R --> S[Retrieved Chunks and Metadata]
+```
+
+### Implemented Components
+
+- Fixed-size word chunking
+- Overlapping word chunking
+- Paragraph-aware chunking
+- Configurable chunk size and overlap
+- Oversized paragraph handling
+- Deterministic UUID5 generation
+- Chunk metadata preservation
+- Chunk-based retrieval
+- Automated chunking tests
+
+## 6. Current System Components
+
+### 6.1 Document Loader
 
 File: app/document_loader.py
 
@@ -133,17 +174,15 @@ Responsibilities:
 - Identify supported document formats.
 - Read TXT documents.
 - Extract text from PDF pages.
-- Apply text preprocessing.
+- Apply preprocessing.
 - Preserve source metadata.
 - Skip empty cleaned records.
 - Log supported file-loading errors.
 - Ignore unsupported file formats.
 
-### 5.2 Text Preprocessing Module
+### 6.2 Text Preprocessing Module
 
 File: app/preprocessing.py
-
-Functions:
 
 | Function | Responsibility |
 |----------|----------------|
@@ -152,11 +191,34 @@ Functions:
 | remove_unwanted_characters | Remove unwanted control characters |
 | clean_text | Execute the complete preprocessing pipeline |
 
-The clean_text function validates the input type and applies the cleaning operations sequentially.
+Original source files remain unchanged.
 
-Only extracted text is modified. Original source files remain unchanged.
+### 6.3 Document Chunking Module
 
-### 5.3 PDF Generator
+File: app/chunking.py
+
+| Function | Responsibility |
+|----------|----------------|
+| fixed_size_chunking | Generate fixed-word chunks |
+| overlapping_chunking | Generate overlapping word chunks |
+| paragraph_aware_chunking | Preserve paragraph boundaries where possible |
+| generate_chunk_id | Generate deterministic UUID5 identifiers |
+| chunk_documents | Convert document records into searchable chunk records |
+
+### 6.4 Retrieval Engine
+
+File: app/retrieval.py
+
+Responsibilities:
+
+- Tokenize user queries and chunk text.
+- Remove selected stop words.
+- Calculate keyword-overlap scores.
+- Rank matching chunks.
+- Return Top-K results.
+- Preserve existing chunk metadata.
+
+### 6.5 PDF Generator
 
 File: scripts/create_sample_pdf.py
 
@@ -166,46 +228,23 @@ Responsibilities:
 - Create a controlled three-page PDF dataset.
 - Support reproducible development and testing.
 
-### 5.4 Retrieval Engine
-
-File: app/retrieval.py
-
-Responsibilities:
-
-- Tokenize user queries and document text.
-- Remove selected stop words.
-- Calculate keyword-overlap scores.
-- Rank matching documents.
-- Return Top-K results.
-- Preserve original document metadata.
-
-### 5.5 Application Interface
+### 6.6 Application Interface
 
 File: app/main.py
 
 Responsibilities:
 
-- Load and preprocess available documents.
+- Load and preprocess documents.
+- Configure chunk size, overlap and strategy.
+- Generate searchable chunks.
 - Accept user queries.
-- Execute keyword retrieval.
-- Display retrieved evidence.
-- Display source filenames.
-- Display PDF page numbers when available.
-- Display file types and relevance scores.
+- Execute chunk-based keyword retrieval.
+- Display retrieved evidence and metadata.
 - Handle empty and unmatched queries.
 
-## 6. Unified Document Structure
+## 7. Unified Data Structures
 
-Each document record contains:
-
-| Field | Description |
-|-------|-------------|
-| source | Original document filename |
-| text | Cleaned document content |
-| page | PDF page number or None for TXT |
-| file_type | Document format |
-
-Example document record:
+### 7.1 Document Record
 
 ```python
 {
@@ -216,9 +255,7 @@ Example document record:
 }
 ```
 
-During retrieval, the relevance score is added without discarding existing metadata.
-
-Example retrieval result:
+### 7.2 Chunk Record
 
 ```python
 {
@@ -226,13 +263,34 @@ Example retrieval result:
     "text": "Professional training reimbursement...",
     "page": 2,
     "file_type": "pdf",
+    "chunk_id": "generated-uuid",
+    "chunk_index": 0,
+    "word_count": 3,
+    "chunking_strategy": "paragraph"
+}
+```
+
+### 7.3 Retrieval Result
+
+```python
+{
+    "source": "employee_handbook.pdf",
+    "text": "Professional training reimbursement...",
+    "page": 2,
+    "file_type": "pdf",
+    "chunk_id": "generated-uuid",
+    "chunk_index": 0,
+    "word_count": 3,
+    "chunking_strategy": "paragraph",
     "score": 1.0
 }
 ```
 
-These are illustrative document records.
+These are illustrative records, not literal runtime outputs.
 
-## 7. Text Preprocessing Design Decisions
+The retrieval engine adds a relevance score without discarding existing metadata.
+
+## 8. Text Preprocessing Design Decisions
 
 ### Unicode Normalization
 
@@ -240,7 +298,7 @@ NFC normalization standardizes canonically equivalent Unicode sequences while av
 
 ### Whitespace Normalization
 
-Repeated whitespace is normalized while retaining single line breaks and paragraph boundaries where supported by the extracted text.
+Repeated whitespace is normalized while retaining line breaks and paragraph boundaries where supported by the extracted text.
 
 ### Control Character Handling
 
@@ -258,9 +316,85 @@ Source filenames, page numbers and file types remain unchanged.
 
 The preprocessing module does not repair OCR errors, reconstruct complex tables or detect repeated headers and footers.
 
-Whitespace normalization may remove meaningful indentation, and removing embedded control characters may join adjacent words.
+Whitespace normalization may remove meaningful indentation.
 
-## 8. Current Data Flow
+Removing embedded control characters may join adjacent words.
+
+## 9. Document Chunking Design Decisions
+
+### 9.1 Fixed-size Chunking
+
+The document is split into whitespace-separated words.
+
+Consecutive groups of up to the configured chunk size are returned.
+
+The final chunk may contain fewer words than the maximum chunk size.
+
+### 9.2 Overlapping Chunking
+
+Consecutive chunks share a configurable number of words.
+
+Step size is calculated as:
+
+    step = chunk_size - overlap
+
+Chunk size must be positive.
+
+Overlap must be nonnegative and smaller than the chunk size.
+
+Processing stops when the final word has been included, preventing unnecessary overlap-only trailing chunks.
+
+### 9.3 Paragraph-aware Chunking
+
+Paragraphs are identified using blank lines.
+
+Consecutive paragraphs are grouped when their combined word count fits within the chunk size.
+
+Oversized paragraphs are processed using overlapping word chunking.
+
+Overlap is not applied automatically between all paragraph-aware chunks.
+
+### 9.4 Deterministic Chunk Identifiers
+
+UUID5 identifiers are generated using serialized values containing:
+
+- Source filename
+- Original page number
+- Chunk index
+- Chunk text
+
+Identical identifying inputs produce identical identifiers.
+
+Changed content generally produces different identifiers.
+
+This supports reproducible future vector indexing.
+
+The current design assumes unique filenames within the document collection.
+
+A production implementation should use stable document identifiers and manage stale chunks when documents are updated.
+
+### 9.5 Metadata Preservation
+
+Original document metadata is copied into each chunk record.
+
+The original document text is replaced with the corresponding chunk text in the new record.
+
+Chunk-specific metadata is added without modifying the original document dictionary.
+
+### 9.6 Configuration
+
+| Parameter | Current Value |
+|-----------|--------------|
+| Chunk size | 20 words |
+| Chunk overlap | 5 words |
+| Chunking strategy | paragraph |
+| Top-K results | 2 |
+
+These values are development settings for the demonstration dataset.
+
+Production configuration should be selected through retrieval evaluation and model-token-limit analysis.
+
+## 10. Current Implemented Data Flow
 
 ```mermaid
 flowchart TD
@@ -268,17 +402,20 @@ flowchart TD
     B --> C[Text Extraction]
     C --> D[Text Preprocessing]
     D --> E[Cleaned Document Records]
-
-    E --> F[Retrieval Engine]
-    G[User Query] --> F
-
-    F --> H[Ranked Results]
-    H --> I[Command-line Interface]
+    E --> F[Document Chunking]
+    F --> G[Chunk IDs and Metadata]
+    G --> H[Searchable Chunks]
+    H --> I[Keyword Retrieval Engine]
+    J[User Query] --> I
+    I --> K[Ranked Chunks]
+    K --> L[Command-line Interface]
 ```
 
-The current dataset contains four physical files and produces six searchable document records.
+The current dataset contains four physical files and produces six document records before chunking.
 
-## 9. Error Handling
+The generated chunk count depends on the chunking configuration.
+
+## 11. Error Handling
 
 The current implementation supports:
 
@@ -289,39 +426,40 @@ The current implementation supports:
 - Password-protected PDF rejection
 - Unsupported file type handling
 - Invalid preprocessing input rejection
-- Warning logging for supported exceptions
+- Invalid chunk size rejection
+- Invalid overlap rejection
+- Unsupported chunking strategy rejection
+- Empty chunk collection handling
+- Empty and unmatched query handling
+- Warning logging for supported file-loading exceptions
 
-Original PDF page numbers are preserved even when empty pages are skipped.
-
-## 10. Automated Testing
+## 12. Automated Testing
 
 The application uses Python unittest.
 
 ### Test Modules
 
-- tests/test_retrieval.py
-- tests/test_document_loader.py
-- tests/test_preprocessing.py
+| Module | Tests |
+|--------|------:|
+| tests/test_retrieval.py | 8 |
+| tests/test_document_loader.py | 9 |
+| tests/test_preprocessing.py | 15 |
+| tests/test_chunking.py | 25 |
+| Total | 57 |
 
-### Preprocessing Test Coverage
+### Chunking Test Coverage
 
-- Unicode normalization
-- Multiple space normalization
-- Tab normalization
-- Line ending normalization
-- Paragraph boundary preservation
-- Control character removal
-- BOM removal
-- Vertical whitespace conversion
-- Currency and numerical preservation
-- Multilingual text preservation
-- Empty input handling
-- Whitespace-only input handling
-- Invalid input handling
-- Idempotency for a representative input
-- TXT document loader integration
+| Category | Tests |
+|----------|------:|
+| Fixed-size chunking | 6 |
+| Overlapping chunking | 6 |
+| Paragraph-aware chunking | 5 |
+| Deterministic UUID generation | 3 |
+| Document metadata and validation | 4 |
+| Processing and retrieval integration | 1 |
+| Total | 25 |
 
-The integration test also verifies metadata preservation and that the original source file remains unchanged.
+The integration test verifies that document ingestion, preprocessing, chunk generation and keyword retrieval work together using the demonstration dataset.
 
 ### Local Testing Results
 
@@ -330,10 +468,30 @@ The integration test also verifies metadata preservation and that the original s
 | Day 1 | 8 | 8 | 0 |
 | Day 2 | 17 | 17 | 0 |
 | Day 3 | 32 | 32 | 0 |
+| Day 4 | 57 | 57 | 0 |
 
-## 11. Planned Advanced RAG Architecture
+Software testing does not replace retrieval quality evaluation or LLM answer evaluation.
 
-The following architecture represents the planned system, not the current implementation.
+## 13. Current Limitations
+
+- Keyword-only retrieval
+- English-oriented keyword tokenizer
+- Word-based rather than token-based chunking
+- No cross-page chunking
+- No semantic chunking
+- No optimized chunk configuration
+- Potential overlapping-context redundancy
+- No stale-chunk cleanup
+- No advanced table extraction
+- No OCR support
+- No semantic embeddings
+- No vector database integration
+- No LLM answer generation
+- Limited demonstration dataset
+
+## 14. Planned Advanced RAG Architecture
+
+The following diagram describes the planned architecture, not the current implementation.
 
 ```mermaid
 flowchart TD
@@ -341,31 +499,34 @@ flowchart TD
     B --> C[Text Extraction]
     C --> D[Text Preprocessing]
     D --> E[Document Chunking]
-
     E --> F[BM25 Index]
-    E --> G[Embedding Model]
+    E --> G[Document Embedding Model]
     G --> H[Qdrant Vector Database]
 
     I[User Query] --> J[BM25 Retrieval]
-    I --> K[Semantic Retrieval]
+    I --> K[Query Embedding]
+    K --> L[Semantic Retrieval]
 
     F --> J
-    H --> K
+    H --> L
 
-    J --> L[Hybrid Result Fusion]
-    K --> L
+    J --> M[Hybrid Result Fusion]
+    L --> M
 
-    L --> M[Reranking]
-    M --> N[Context Assembly]
-    N --> O[LLM Answer Generation]
-    O --> P[Answer with Source Citations]
-    P --> Q[RAG Evaluation]
+    M --> N[Reranking]
+    N --> O[Context Assembly]
+    I --> P[LLM Answer Generation]
+    O --> P
+
+    P --> Q[Answer with Source Citations]
+
+    N -. Retrieval Evaluation .-> R[Evaluation Pipeline]
+    Q -. Answer Evaluation .-> R
 ```
 
-## 12. Future Engineering Components
+## 15. Future Engineering Components
 
-- Document chunking
-- Embedding generation
+- Semantic embeddings
 - Qdrant vector database
 - BM25 retrieval
 - Semantic retrieval
@@ -380,13 +541,15 @@ flowchart TD
 - Logging and monitoring
 - Docker deployment
 
-## 13. Architecture Status
+## 16. Architecture Status
 
 Day 1: Completed baseline document retrieval.
 
 Day 2: Completed TXT and PDF document ingestion with page-level metadata.
 
 Day 3: Completed text preprocessing and document loader integration.
+
+Day 4: Completed configurable document chunking, deterministic identifiers, metadata preservation and chunk-based keyword retrieval.
 
 The current system retrieves supporting evidence but does not yet generate answers using an LLM.
 
